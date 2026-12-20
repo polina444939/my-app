@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f5e6e0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Моя Библиотека</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"Моя Библиотека","short_name":"Библиотека","start_url":".","display":"standalone","background_color":"%23f5e6e0","theme_color":"%23f5e6e0","icons":[{"src":"data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%23f5e6e0%22/><text x=%2250%22 y=%2265%22 font-size=%2260%22 text-anchor=%22middle%22>📚</text></svg>","sizes":"192x192","type":"image/svg+xml"}]}'>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --cream: #f5ebe0;
+    --pink: #f4d5d0;
+    --rose: #e8b4b8;
+    --lavender: #d5c6e0;
+    --mint: #c8e0d0;
+    --peach: #f0d5c0;
+    --sage: #b8c9a8;
+    --dark: #4a3f3a;
+    --muted: #8a7f78;
+    --light: #faf6f1;
+    --shadow: 0 4px 20px rgba(74, 63, 58, 0.08);
+    --shadow-lg: 0 10px 40px rgba(74, 63, 58, 0.15);
+  }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: linear-gradient(180deg, var(--cream) 0%, var(--light) 100%);
+    color: var(--dark);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    max-width: 500px;
+    margin: 0 auto;
+    position: relative;
+  }
+  h1, h2, h3 { font-family: 'Cormorant Garamond', serif; font-weight: 600; letter-spacing: 0.3px; }
+  button { font-family: inherit; border: none; background: none; cursor: pointer; color: inherit; }
+  input, textarea, select {
+    font-family: inherit; font-size: 15px;
+    background: var(--light); border: 1.5px solid transparent;
+    border-radius: 12px; padding: 12px 14px; width: 100%;
+    color: var(--dark); outline: none; transition: border-color 0.2s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--rose); }
+  textarea { resize: none; min-height: 80px; }
+
+  /* Header */
+  .header {
+    padding: 20px 20px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(245, 235, 224, 0.85);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(232, 180, 184, 0.2);
+    z-index: 10;
+  }
+  .header h1 { font-size: 26px; color: var(--dark); }
+  .header .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; font-style: italic; }
+  .header-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--light); transition: transform 0.15s;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+
+  /* Main content */
+  .content {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    padding: 16px 16px 100px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab { display: none; animation: fadeIn 0.3s ease; }
+  .tab.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ===== SHELVES (Litpet style) ===== */
+  .shelves-container { display: flex; flex-direction: column; gap: 28px; }
+
+  .shelf {
+    position: relative;
+    padding: 18px 14px 0;
+    border-radius: 18px 18px 4px 4px;
+    min-height: 200px;
+    transition: background 0.3s;
+  }
+  .shelf-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px; padding: 0 4px;
+  }
+  .shelf-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px; font-weight: 600;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .shelf-title .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+  }
+  .shelf-count {
+    font-size: 12px; color: var(--muted);
+    font-style: italic;
+  }
+
+  .shelf-items {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    min-height: 150px;
+    padding: 8px 6px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    position: relative;
+  }
+  .shelf-items::-webkit-scrollbar { display: none; }
+
+  /* Book on shelf */
+  .book-on-shelf {
+    flex-shrink: 0;
+    width: var(--book-width, 38px);
+    height: var(--book-height, 140px);
+    border-radius: 3px 4px 4px 3px;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.2s;
+    box-shadow:
+      inset -2px 0 4px rgba(0,0,0,0.2),
+      inset 2px 0 4px rgba(255,255,255,0.15),
+      0 2px 6px rgba(0,0,0,0.15);
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 2px;
+  }
+  .book-on-shelf:active { transform: translateY(-4px) scale(1.03); }
+  .book-on-shelf::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: linear-gradient(90deg, rgba(0,0,0,0.25), transparent);
+    border-radius: 3px 0 0 3px;
+  }
+  .book-on-shelf .book-spine-text {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 10px;
+    font-weight: 600;
+    color: white;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-height: 95%;
+    letter-spacing: 0.5px;
+  }
+  .book-on-shelf.has-cover .book-spine-text { display: none; }
+
+  /* Decor item */
+  .decor-item {
+    flex-shrink: 0;
+    width: 54px;
+    height: 70px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    cursor: grab;
+    position: relative;
+    transition: transform 0.2s;
+    user-select: none;
+    touch-action: none;
+  }
+  .decor-item:active { cursor: grabbing; }
+  .decor-item.dragging {
+    opacity: 0.5;
+    transform: scale(0.9);
+  }
+  .decor-item svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,0.15));
+  }
+  .decor-item .decor-remove {
+    position: absolute;
+    top: -6px; right: -6px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: rgba(240, 192, 192, 0.95);
+    color: #8a3a3a;
+    font-size: 14px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    z-index: 5;
+  }
+  .shelf.editing .decor-item .decor-remove { display: flex; }
+  .shelf.editing .decor-item {
+    animation: wiggle 0.4s ease infinite alternate;
+  }
+  @keyframes wiggle {
+    from { transform: rotate(-2deg); }
+    to { transform: rotate(2deg); }
+  }
+
+  /* Shelf board (wooden plank) */
+  .shelf-board {
+    height: 18px;
+    margin: 0 -4px;
+    border-radius: 0 0 6px 6px;
+    position: relative;
+    box-shadow:
+      0 4px 8px rgba(0,0,0,0.15),
+      inset 0 -2px 4px rgba(0,0,0,0.2),
+      inset 0 2px 2px rgba(255,255,255,0.1);
+  }
+  .shelf-board::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: -6px;
+    height: 6px;
+    background: inherit;
+    filter: brightness(0.7);
+    border-radius: 0 0 6px 6px;
+    opacity: 0.5;
+  }
+
+  /* Shelf themes */
+  .shelf-theme-light {
+    background: linear-gradient(180deg, #f0e0cc 0%, #e8d4b8 100%);
+  }
+  .shelf-theme-light .shelf-board {
+    background: linear-gradient(180deg, #c89b6c 0%, #a87a4e 100%);
+  }
+  .shelf-theme-light .shelf-title { color: #5a4030; }
+
+  .shelf-theme-dark {
+    background: linear-gradient(180deg, #5a3a24 0%, #4a2f18 100%);
+  }
+  .shelf-theme-dark .shelf-board {
+    background: linear-gradient(180deg, #3a2010 0%, #2a1508 100%);
+  }
+  .shelf-theme-dark .shelf-title,
+  .shelf-theme-dark .shelf-count { color: #e8d4b8; }
+
+  .shelf-theme-white {
+    background: linear-gradient(180deg, #ffffff 0%, #f0ebe4 100%);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.05);
+  }
+  .shelf-theme-white .shelf-board {
+    background: linear-gradient(180deg, #e8e0d4 0%, #d4c8b8 100%);
+  }
+
+  .shelf-theme-pink {
+    background: linear-gradient(180deg, #f8e4e0 0%, #f0d0c8 100%);
+  }
+  .shelf-theme-pink .shelf-board {
+    background: linear-gradient(180deg, #d49a9e 0%, #b87a80 100%);
+  }
+  .shelf-theme-pink .shelf-title { color: #6a3a40; }
+
+  .shelf-empty-hint {
+    flex: 1;
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-style: italic;
+    font-size: 13px;
+    opacity: 0.7;
+  }
+
+  /* Empty state for all shelves */
+  .empty {
+    text-align: center; padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty .emoji { font-size: 60px; margin-bottom: 16px; display: block; }
+  .empty h3 { font-size: 22px; margin-bottom: 8px; color: var(--dark); }
+
+  /* Bottom nav */
+  .nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 500px;
+    background: rgba(250, 246, 241, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    display: flex; justify-content: space-around;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(232, 180, 184, 0.2);
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1; padding: 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    color: var(--muted); font-size: 11px; font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-btn.active { color: var(--rose); }
+  .nav-btn svg { width: 24px; height: 24px; }
+  .nav-btn.add-btn .icon-wrap {
+    width: 50px; height: 50px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--rose), #d49a9e);
+    display: flex; align-items: center; justify-content: center;
+    margin-top: -20px; box-shadow: 0 4px 15px rgba(232, 180, 184, 0.5);
+    color: white;
+  }
+  .nav-btn.add-btn .icon-wrap svg { width: 26px; height: 26px; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(74, 63, 58, 0.4);
+    backdrop-filter: blur(4px); z-index: 200;
+    display: none; align-items: flex-end; justify-content: center;
+    animation: fadeIn 0.2s;
+  }
+  .modal-backdrop.active { display: flex; }
+  .modal {
+    background: var(--light);
+    width: 100%; max-width: 500px;
+    max-height: 92vh; overflow-y: auto;
+    border-radius: 24px 24px 0 0;
+    padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+    animation: slideUp 0.3s ease;
+    position: relative;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle {
+    width: 40px; height: 4px; background: var(--rose);
+    border-radius: 2px; margin: 0 auto 16px; opacity: 0.5;
+  }
+  .modal h2 { font-size: 24px; margin-bottom: 16px; }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--cream); display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: var(--muted);
+  }
+
+  /* Add buttons */
+  .add-options { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+  .add-option {
+    display: flex; align-items: center; gap: 16px;
+    padding: 18px; border-radius: 16px;
+    background: var(--cream); text-align: left;
+    transition: transform 0.15s;
+  }
+  .add-option:active { transform: scale(0.98); }
+  .add-option .icon {
+    width: 50px; height: 50px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 24px;
+  }
+  .add-option .text h3 { font-size: 17px; margin-bottom: 2px; }
+  .add-option .text p { font-size: 12px; color: var(--muted); }
+
+  /* Form */
+  .form-group { margin-bottom: 14px; }
+  .form-group label {
+    display: block; font-size: 12px; font-weight: 500;
+    color: var(--muted); margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn {
+    padding: 14px 20px; border-radius: 14px;
+    font-weight: 600; font-size: 15px;
+    transition: all 0.2s; width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--rose), #d49a9e);
+    color: white; box-shadow: 0 4px 15px rgba(232, 180, 184, 0.4);
+  }
+  .btn-secondary { background: var(--cream); color: var(--dark); }
+  .btn-danger { background: #f0c0c0; color: #8a3a3a; }
+
+  /* Rating */
+  .rating-input { display: flex; gap: 6px; }
+  .star {
+    font-size: 28px; cursor: pointer; color: #e0d5c8;
+    transition: transform 0.15s, color 0.15s;
+  }
+  .star.active { color: #f0b060; }
+  .star:active { transform: scale(1.2); }
+
+  /* Color picker */
+  .color-options { display: flex; gap: 10px; flex-wrap: wrap; }
+  .color-swatch {
+    width: 36px; height: 36px; border-radius: 50%;
+    cursor: pointer; border: 3px solid transparent;
+    transition: transform 0.15s;
+  }
+  .color-swatch.active { border-color: var(--dark); transform: scale(1.1); }
+
+  /* Book detail */
+  .detail-cover {
+    width: 140px; height: 210px; border-radius: 12px;
+    margin: 0 auto 16px; display: flex; align-items: center; justify-content: center;
+    color: white; font-family: 'Cormorant Garamond', serif;
+    font-weight: 600; font-size: 20px; text-align: center;
+    padding: 16px; box-shadow: var(--shadow-lg);
+    background-size: cover; background-position: center;
+  }
+  .detail-title { font-size: 24px; text-align: center; margin-bottom: 4px; }
+  .detail-author { text-align: center; color: var(--muted); margin-bottom: 16px; font-style: italic; }
+  .detail-meta {
+    display: flex; justify-content: space-around;
+    padding: 14px; background: var(--cream); border-radius: 14px;
+    margin-bottom: 16px;
+  }
+  .meta-item { text-align: center; }
+  .meta-item .val { font-size: 18px; font-weight: 600; color: var(--dark); font-family: 'Cormorant Garamond', serif; }
+  .meta-item .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .progress-wrap { margin-bottom: 16px; }
+  .progress-bar {
+    height: 8px; background: var(--cream); border-radius: 4px;
+    overflow: hidden; margin: 8px 0;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--sage), var(--mint));
+    border-radius: 4px; transition: width 0.4s;
+  }
+  .progress-label {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--muted);
+  }
+  .progress-input {
+    display: flex; gap: 8px; align-items: center; margin-top: 8px;
+  }
+  .progress-input input { width: 80px; text-align: center; padding: 8px; }
+  .progress-input .btn { width: auto; padding: 8px 16px; }
+
+  .notes-box {
+    background: var(--cream); border-radius: 14px;
+    padding: 14px; margin-bottom: 12px;
+  }
+  .notes-box h4 {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--muted); margin-bottom: 8px; font-family: 'Inter', sans-serif;
+    font-weight: 600;
+  }
+  .notes-box textarea { background: var(--light); min-height: 100px; }
+
+  .detail-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .detail-actions .btn { flex: 1; padding: 12px; font-size: 13px; }
+
+  /* Stats */
+  .stats-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--light); border-radius: 16px;
+    padding: 18px; box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .stat-card .num {
+    font-size: 32px; font-weight: 700;
+    font-family: 'Cormorant Garamond', serif;
+    background: linear-gradient(135deg, var(--rose), #c89098);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .stat-card .lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-section {
+    background: var(--light); border-radius: 16px;
+    padding: 18px; box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+  .stat-section h3 { font-size: 18px; margin-bottom: 14px; }
+  .bar-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+  }
+  .bar-row .name { width: 90px; font-size: 13px; flex-shrink: 0; }
+  .bar-row .bar {
+    flex: 1; height: 20px; background: var(--cream);
+    border-radius: 10px; overflow: hidden;
+  }
+  .bar-row .bar-fill {
+    height: 100%; border-radius: 10px;
+    display: flex; align-items: center; padding-left: 8px;
+    color: white; font-size: 11px; font-weight: 600;
+    transition: width 0.4s;
+  }
+  .bar-row .count { width: 30px; text-align: right; font-size: 13px; font-weight: 600; }
+
+  /* Scanner */
+  #scanner-container {
+    width: 100%; border-radius: 16px; overflow: hidden;
+    background: #000; margin-bottom: 12px;
+    min-height: 240px; position: relative;
+  }
+  #scanner-container video { border-radius: 16px; }
+  .scan-status {
+    text-align: center; padding: 12px;
+    background: var(--cream); border-radius: 12px;
+    font-size: 13px; color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .isbn-manual {
+    display: flex; gap: 8px; margin-bottom: 12px;
+  }
+  .isbn-manual input { flex: 1; }
+  .isbn-manual .btn { width: auto; padding: 12px 18px; }
+
+  /* Category manager */
+  .cat-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .cat-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px; background: var(--cream);
+    border-radius: 12px;
+  }
+  .cat-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+  .cat-item .name { flex: 1; font-weight: 500; }
+  .cat-item .del {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(240, 192, 192, 0.5); color: #8a3a3a;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 100px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--dark); color: white;
+    padding: 12px 20px; border-radius: 24px;
+    font-size: 13px; z-index: 300;
+    opacity: 0; transition: opacity 0.3s, transform 0.3s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-8px); }
+
+  /* Status select */
+  .status-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .status-chip {
+    padding: 8px 14px; border-radius: 16px;
+    background: var(--cream); font-size: 13px;
+    border: 1.5px solid transparent;
+  }
+  .status-chip.active {
+    background: var(--rose); color: white;
+    border-color: var(--rose);
+  }
+
+  .content::-webkit-scrollbar { width: 0; }
+
+  .cover-upload {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px; background: var(--cream);
+    border-radius: 12px; cursor: pointer;
+  }
+  .cover-upload input { display: none; }
+  .cover-preview {
+    width: 40px; height: 60px; border-radius: 6px;
+    background: var(--light); display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: var(--muted);
+    background-size: cover; background-position: center;
+  }
+
+  /* ===== DECORATE MODAL ===== */
+  .theme-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    margin-bottom: 20px;
+  }
+  .theme-option {
+    padding: 14px; border-radius: 14px;
+    cursor: pointer; text-align: center;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .theme-option.active {
+    border-color: var(--rose);
+    box-shadow: 0 4px 12px rgba(232, 180, 184, 0.4);
+  }
+  .theme-option .theme-preview {
+    height: 50px; border-radius: 8px;
+    margin-bottom: 8px;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,0.15);
+  }
+  .theme-option .theme-name {
+  font-size: 12px; font-weight: 500;
+}
+
+.decor-section-title {
+  font-size: 13px; font-weight: 600;
+  color: var(--muted); text-transform: uppercase;
+  letter-spacing: 0.5px; margin-bottom: 10px;
+}
+.decor-palette {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  margin-bottom: 16px;
+}
+.decor-pick {
+  aspect-ratio: 1;
+  background: var(--cream);
+  border-radius: 14px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+  padding: 8px;
+}
+.decor-pick:active { transform: scale(0.95); background: var(--pink); }
+.decor-pick svg { width: 36px; height: 36px; }
+.decor-pick .name { font-size: 11px; color: var(--muted); }
+
+.decorate-hint {
+  background: var(--cream);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 8px;
+}
+.decorate-hint b { color: var(--dark); }
+
+.edit-toggle {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px;
+  background: var(--cream);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.edit-toggle.active {
+  background: var(--rose);
+  color: white;
+}
+.edit-toggle .toggle-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--muted);
+}
+.edit-toggle.active .toggle-dot { background: white; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Моя Библиотека</h1>
+    <div class="subtitle" id="headerSubtitle">уютное место для ваших книг</div>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" onclick="openDecorateModal()" title="Украсить полку">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
+    </button>
+    <button class="icon-btn" onclick="openCategoryManager()" title="Полки">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="content">
+  <!-- Shelves Tab -->
+  <div class="tab active" id="tab-shelves">
+    <div class="shelves-container" id="shelvesContainer"></div>
+  </div>
+
+  <!-- Add Tab -->
+  <div class="tab" id="tab-add">
+    <h2 style="font-size: 22px; margin-bottom: 6px;">Добавить книгу</h2>
+    <p style="color: var(--muted); font-size: 13px; margin-bottom: 18px;">Выберите способ добавления</p>
+    <div class="add-options">
+      <button class="add-option" onclick="openManualForm()">
+        <div class="icon" style="background: var(--pink);">✍️</div>
+        <div class="text">
+          <h3>Ввести вручную</h3>
+          <p>Заполните все данные о книге сами</p>
+        </div>
+      </button>
+      <button class="add-option" onclick="openScanner()">
+        <div class="icon" style="background: var(--lavender);">📷</div>
+        <div class="text">
+          <h3>Сканировать ISBN</h3>
+          <p>Наведите камеру на штрихкод книги</p>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats Tab -->
+  <div class="tab" id="tab-stats">
+    <h2 style="font-size: 22px; margin-bottom: 16px;">Статистика</h2>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="stat-section">
+      <h3>По полкам</h3>
+      <div id="statsByCategory"></div>
+    </div>
+    <div class="stat-section">
+      <h3>Оценки</h3>
+      <div id="statsByRating"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="nav">
+  <button class="nav-btn active" data-tab="shelves" onclick="switchTab('shelves')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    <span>Полки</span>
+  </button>
+  <button class="nav-btn add-btn" data-tab="add" onclick="switchTab('add')">
+    <div class="icon-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+    </div>
+    <span>Добавить</span>
+  </button>
+  <button class="nav-btn" data-tab="stats" onclick="switchTab('stats')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></svg>
+    <span>Статистика</span>
+  </button>
+</nav>
+
+<!-- Modal: Manual Form -->
+<div class="modal-backdrop" id="manualModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <button class="modal-close" onclick="closeModal('manualModal')">×</button>
+    <h2 id="formTitle">Новая книга</h2>
+    <form id="bookForm" onsubmit="saveBook(event)">
+      <input type="hidden" id="bookId">
+      <div class="form-group">
+        <label>Название *</label>
+        <input type="text" id="f_title" required>
+      </div>
+      <div class="form-group">
+        <label>Автор</label>
+        <input type="text" id="f_author">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Страниц</label>
+          <input type="number" id="f_pages" min="1">
+        </div>
+        <div class="form-group">
+          <label>Прочитано</label>
+          <input type="number" id="f_currentPage" min="0" placeholder="0">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Статус</label>
+        <div class="status-chips" id="statusChips"></div>
+      </div>
+      <div class="form-group">
+        <label>Полка</label>
+        <select id="f_category"></select>
+      </div>
+      <div class="form-group">
+        <label>Оценка</label>
+        <div class="rating-input" id="ratingInput"></div>
+      </div>
+      <div class="form-group">
+        <label>Цвет обложки</label>
+        <div class="color-options" id="colorOptions"></div>
+      </div>
+      <div class="form-group">
+        <label>Своя обложка</label>
+        <label class="cover-upload">
+          <div class="cover-preview" id="coverPreview">📷</div>
+          <div>
+            <div style="font-weight: 500; font-size: 14px;">Загрузить изображение</div>
+            <div style="font-size: 11px; color: var(--muted);">JPG, PNG</div>
+          </div>
+          <input type="file" id="f_coverFile" accept="image/*" onchange="handleCoverUpload(event)">
+        </label>
+      </div>
+      <div class="form-group">
+        <label>Заметки</label>
+        <textarea id="f_notes" placeholder="Ваши впечатления, цитаты..."></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">Сохранить</button>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Scanner -->
+<div class="modal-backdrop" id="scannerModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <button class="modal-close" onclick="closeScanner()">×</button>
+    <h2>Сканировать ISBN</h2>
+    <div id="scanner-container"></div>
+    <div class="scan-status" id="scanStatus">Наведите камеру на штрихкод книги</div>
+    <div class="isbn-manual">
+      <input type="text" id="isbnInput" placeholder="Или введите ISBN вручную" inputmode="numeric">
+      <button class="btn btn-secondary" onclick="lookupISBN()">Найти</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Book Detail -->
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal" id="detailContent"></div>
+</div>
+
+<!-- Modal: Category Manager -->
+<div class="modal-backdrop" id="catModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <button class="modal-close" onclick="closeModal('catModal')">×</button>
+    <h2>Мои полки</h2>
+    <div class="cat-list" id="catList"></div>
+    <div class="form-row" style="margin-bottom: 10px;">
+      <input type="text" id="newCatName" placeholder="Название новой полки">
+      <input type="color" id="newCatColor" value="#e8b4b8" style="padding: 6px; height: 44px;">
+    </div>
+    <button class="btn btn-primary" onclick="addCategory()">Добавить полку</button>
+  </div>
+</div>
+
+<!-- Modal: Decorate -->
+<div class="modal-backdrop" id="decorateModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <button class="modal-close" onclick="closeModal('decorateModal')">×</button>
+    <h2>Украсить полку</h2>
+
+    <div class="decor-section-title">Тема оформления</div>
+    <div class="theme-grid" id="themeGrid"></div>
+
+    <div class="decor-section-title">Декоративные элементы</div>
+    <div class="decor-palette" id="decorPalette"></div>
+
+    <div class="edit-toggle" id="editToggle" onclick="toggleEditMode()">
+      <div class="toggle-dot"></div>
+      <span>Режим редактирования (перемещайте и удаляйте декор)</span>
+    </div>
+
+    <div class="decorate-hint">
+      <b>💡 Подсказка:</b> Нажмите на элемент декора, чтобы добавить его на все полки. Включите режим редактирования, чтобы перемещать или удалять элементы с полок.
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+// ========== SVG DECOR ==========
+const DECOR_SVGS = {
+  plant: `<svg viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg">
+    <path d="M20 60 Q20 45 15 35 Q10 28 18 25 Q25 22 28 32 Q30 38 30 45" fill="#7a9a6a" stroke="#5a7a4a" stroke-width="1"/>
+    <path d="M40 60 Q40 48 45 40 Q50 33 42 28 Q35 25 32 35 Q30 42 30 50" fill="#8aaa7a" stroke="#5a7a4a" stroke-width="1"/>
+    <path d="M30 55 Q30 40 30 30" stroke="#5a7a4a" stroke-width="1.5" fill="none"/>
+    <path d="M22 75 L38 75 L36 60 L24 60 Z" fill="#c89b6c" stroke="#8a6a4a" stroke-width="1"/>
+    <rect x="22" y="58" width="16" height="4" fill="#a87a4e"/>
+  </svg>`,
+  books: `<svg viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg">
+    <rect x="10" y="60" width="40" height="10" rx="1" fill="#e8b4b8" stroke="#a87a80" stroke-width="1"/>
+    <rect x="12" y="50" width="38" height="10" rx="1" fill="#d5c6e0" stroke="#9a8aa8" stroke-width="1"/>
+    <rect x="14" y="40" width="34" height="10" rx="1" fill="#c8e0d0" stroke="#7a9a88" stroke-width="1"/>
+    <line x1="15" y1="45" x2="43" y2="45" stroke="#7a9a88" stroke-width="0.5"/>
+    <line x1="17" y1="55" x2="45" y2="55" stroke="#9a8aa8" stroke-width="0.5"/>
+    <line x1="15" y1="65" x2="45" y2="65" stroke="#a87a80" stroke-width="0.5"/>
+  </svg>`,
+  candle: `<svg viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="30" cy="72" rx="14" ry="3" fill="#8a6a4a" opacity="0.3"/>
+    <rect x="22" y="45" width="16" height="28" rx="2" fill="#f5ebe0" stroke="#c8b8a0" stroke-width="1"/>
+    <rect x="22" y="45" width="16" height="4" fill="#e8d4b8"/>
+    <line x1="30" y1="45" x2="30" y2="38" stroke="#4a3f3a" stroke-width="1.5"/>
+    <path d="M30 38 Q27 32 30 25 Q33 32 30 38" fill="#f0b060" opacity="0.9"/>
+    <path d="M30 36 Q28.5 32 30 28 Q31.5 32 30 36" fill="#f0d080"/>
+    <circle cx="30" cy="22" r="6" fill="#f0b060" opacity="0.2"/>
+  </svg>`,
+  coffee: `<svg viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="28" cy="72" rx="16" ry="3" fill="#8a6a4a" opacity="0.3"/>
+    <path d="M14 45 L16 70 Q16 72 18 72 L38 72 Q40 72 40 70 L42 45 Z" fill="#faf6f1" stroke="#8a7f78" stroke-width="1.2"/>
+    <ellipse cx="28" cy="45" rx="14" ry="3" fill="#6b4423"/>
+    <ellipse cx="28" cy="44" rx="14" ry="3" fill="#8a5a30"/>
+    <path d="M42 50 Q50 50 50 58 Q50 66 42 66" fill="none" stroke="#8a7f78" stroke-width="1.5"/>
+    <path d="M22 38 Q22 32 24 28" stroke="#c8b8a0" stroke-width="1.5" fill="none" opacity="0.6"/>
+    <path d="M28 38 Q28 30 30 25" stroke="#c8b8a0" stroke-width="1.5" fill="none" opacity="0.6"/>
+    <path d="M34 38 Q34 32 36 28" stroke="#c8b8a0" stroke-width="1.5" fill="none" opacity="0.6"/>
+  </svg>`,
+  cat: `<svg viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="30" cy="72" rx="18" ry="3" fill="#8a6a4a" opacity="0.3"/>
+    <path d="M18 70 Q16 55 20 45 Q22 40 26 40 L34 40 Q38 40 40 45 Q44 55 42 70 Z" fill="#8a7f78" stroke="#4a3f3a" stroke-width="1"/>
+    <path d="M20 42 L18 30 L26 38 Z" fill="#8a7f78" stroke="#4a3f3a" stroke-width="1"/>
+    <path d="M40 42 L42 30 L34 38 Z" fill="#8a7f78" stroke="#4a3f3a" stroke-width="1"/>
+    <circle cx="26" cy="48" r="1.5" fill="#f0d080"/>
+    <circle cx="34" cy="48" r="1.5" fill="#f0d080"/>
+    <path d="M28 52 L30 54 L32 52" stroke="#4a3f3a" stroke-width="1" fill="none"/>
+    <path d="M42 65 Q48 62 50 58" stroke="#8a7f78" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </svg>`,
+  garland: `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">
+    <path d="M5 15 Q20 25 40 20 Q60 15 75 25" stroke="#8a7f78" stroke-width="1" fill="none"/>
+    <circle cx="12" cy="20" r="4" fill="#f0b060"/>
+    <circle cx="12" cy="20" r="2" fill="#f0d080"/>
+    <circle cx="26" cy="23" r="4" fill="#e8b4b8"/>
+    <circle cx="26" cy="23" r="2" fill="#f4d5d0"/>
+    <circle cx="40" cy="20" r="4" fill="#c8e0d0"/>
+    <circle cx="40" cy="20" r="2" fill="#e0f0e0"/>
+    <circle cx="54" cy="18" r="4" fill="#d5c6e0"/>
+    <circle cx="54" cy="18" r="2" fill="#e8dce8"/>
+    <circle cx="68" cy="22" r="4" fill="#f0d5c0"/>
+    <circle cx="68" cy="22" r="2" fill="#f8e8d8"/>
+  </svg>`
+};
+
+const DECOR_ITEMS = [
+  { id: 'plant', name: 'Растение' },
+  { id: 'books', name: 'Стопка книг' },
+  { id: 'candle', name: 'Свеча' },
+  { id: 'coffee', name: 'Кофе' },
+  { id: 'cat', name: 'Котик' },
+  { id: 'garland', name: 'Гирлянда' }
+];
+
+const SHELF_THEMES = [
+  { id: 'light', name: 'Светлое дерево', preview: 'linear-gradient(180deg, #c89b6c, #a87a4e)' },
+  { id: 'dark', name: 'Тёмный орех', preview: 'linear-gradient(180deg, #3a2010, #2a1508)' },
+  { id: 'white', name: 'Белый минимализм', preview: 'linear-gradient(180deg, #e8e0d4, #d4c8b8)' },
+  { id: 'pink', name: 'Пастельный розовый', preview: 'linear-gradient(180deg, #d49a9e, #b87a80)' }
+];
+
+// ========== STATE ==========
+const COLORS = ['#e8b4b8', '#d5c6e0', '#c8e0d0', '#f0d5c0', '#b8c9a8', '#f4d5d0', '#a8c0c9', '#e0c8a8', '#c9a8b8', '#a8b8c9'];
+const DEFAULT_CATEGORIES = [
+  { id: 'reading', name: 'Читаю', color: '#c8e0d0' },
+  { id: 'want', name: 'Хочу прочитать', color: '#d5c6e0' },
+  { id: 'done', name: 'Прочитано', color: '#e8b4b8' },
+  { id: 'dropped', name: 'Брошено', color: '#b8a898' }
+];
+const STATUSES = [
+  { id: 'reading', name: 'Читаю' },
+  { id: 'want', name: 'Хочу прочитать' },
+  { id: 'done', name: 'Прочитано' },
+  { id: 'dropped', name: 'Брошено' }
+];
+
+let state = {
+  books: [],
+  categories: [],
+  shelfTheme: 'light',
+  shelfDecor: {},
+  editMode: false,
+  currentRating: 0,
+  currentColor: COLORS[0],
+  currentStatus: 'want',
+  currentCoverData: null,
+  editingBookId: null
+};
+
+let html5QrCode = null;
+
+// ========== STORAGE ==========
+function load() {
+  try {
+    const b = localStorage.getItem('lib_books');
+    const c = localStorage.getItem('lib_categories');
+    const t = localStorage.getItem('lib_theme');
+    const d = localStorage.getItem('lib_decor');
+    state.books = b ? JSON.parse(b) : [];
+    state.categories = c ? JSON.parse(c) : [...DEFAULT_CATEGORIES];
+    state.shelfTheme = t || 'light';
+    state.shelfDecor = d ? JSON.parse(d) : {};
+    if (!c) save();
+  } catch(e) {
+    state.books = [];
+    state.categories = [...DEFAULT_CATEGORIES];
+    state.shelfTheme = 'light';
+    state.shelfDecor = {};
+  }
+}
+function save() {
+  localStorage.setItem('lib_books', JSON.stringify(state.books));
+  localStorage.setItem('lib_categories', JSON.stringify(state.categories));
+  localStorage.setItem('lib_theme', state.shelfTheme);
+  localStorage.setItem('lib_decor', JSON.stringify(state.shelfDecor));
+}
+
+// ========== TABS ==========
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  if (tab === 'shelves') renderShelves();
+  if (tab === 'stats') renderStats();
+  document.querySelector('.content').scrollTop = 0;
+}
+
+// ========== SHELVES (Litpet style) ==========
+function renderShelves() {
+  const container = document.getElementById('shelvesContainer');
+  const cats = state.categories;
+
+  if (cats.length === 0) {
+    container.innerHTML = `<div class="empty">
+      <span class="emoji">📚</span>
+      <h3>Создайте первую полку</h3>
+      <p>Нажмите на ≡ в правом верхнем углу</p>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+  cats.forEach(cat => {
+    const books = state.books.filter(b => b.category === cat.id);
+    const decor = state.shelfDecor[cat.id] || [];
+    const shelf = buildShelf(cat, books, decor);
+    container.appendChild(shelf);
+  });
+}
+
+function buildShelf(cat, books, decor) {
+  const shelf = document.createElement('div');
+  shelf.className = `shelf shelf-theme-${state.shelfTheme}` + (state.editMode ? ' editing' : '');
+  shelf.dataset.catId = cat.id;
+
+  const header = document.createElement('div');
+  header.className = 'shelf-header';
+  header.innerHTML = `
+    <div class="shelf-title">
+      <span class="dot" style="background: ${cat.color}"></span>
+      ${escapeHtml(cat.name)}
+    </div>
+    <div class="shelf-count">${books.length} ${pluralize(books.length, 'книга', 'книги', 'книг')}</div>
+  `;
+  shelf.appendChild(header);
+
+  const items = document.createElement('div');
+  items.className = 'shelf-items';
+  items.dataset.catId = cat.id;
+
+  const totalSlots = books.length + decor.length;
+
+  if (totalSlots === 0) {
+    const hint = document.createElement('div');
+    hint.className = 'shelf-empty-hint';
+    hint.textContent = 'Полка ждёт ваши книги ✨';
+    items.appendChild(hint);
+  } else {
+    books.forEach(book => {
+      items.appendChild(buildBookOnShelf(book));
+    });
+    decor.forEach((d, idx) => {
+      items.appendChild(buildDecorItem(d, cat.id, idx));
+    });
+  }
+
+  shelf.appendChild(items);
+
+  const board = document.createElement('div');
+  board.className = 'shelf-board';
+  shelf.appendChild(board);
+
+  return shelf;
+}
+
+function buildBookOnShelf(book) {
+  const el = document.createElement('div');
+  el.className = 'book-on-shelf' + (book.coverUrl ? ' has-cover' : '');
+
+  const pages = book.pages || 200;
+  const width = Math.max(28, Math.min(52, 28 + (pages / 150) * 12));
+  const height = Math.max(120, Math.min(160, 120 + (pages / 500) * 40));
+
+  el.style.setProperty('--book-width', width + 'px');
+  el.style.setProperty('--book-height', height + 'px');
+
+  if (book.coverUrl) {
+    el.style.backgroundImage = `url('${book.coverUrl}')`;
+  } else {
+    const color = book.coverColor || COLORS[0];
+    el.style.background = `linear-gradient(135deg, ${color}, ${shadeColor(color, -25)})`;
+    el.innerHTML = `<div class="book-spine-text">${escapeHtml(book.title || '')}</div>`;
+  }
+
+  el.onclick = () => openBookDetail(book.id);
+  return el;
+}
+
+function buildDecorItem(decor, catId, idx) {
+  const el = document.createElement('div');
+  el.className = 'decor-item';
+  el.dataset.decorId = decor.id;
+  el.dataset.catId = catId;
+  el.dataset.idx = idx;
+  el.innerHTML = DECOR_SVGS[decor.type] + `<button class="decor-remove" onclick="removeDecor(event, '${catId}', '${decor.id}')">×</button>`;
+
+  el.addEventListener('pointerdown', (e) => startDecorDrag(e, el, catId));
+
+  return el;
+}
+
+// ========== DECOR DRAG ==========
+let dragState = null;
+
+function startDecorDrag(e, el, catId) {
+  if (!state.editMode) return;
+  if (e.target.classList.contains('decor-remove')) return;
+
+  e.preventDefault();
+  el.setPointerCapture(e.pointerId);
+
+  const shelfItems = el.parentElement;
+  const rect = shelfItems.getBoundingClientRect();
+  const startX = e.clientX;
+  const origIdx = parseInt(el.dataset.idx);
+  const decor = state.shelfDecor[catId] || [];
+  const booksCount = state.books.filter(b => b.category === catId).length;
+
+  dragState = {
+    el, shelfItems, catId, startX, origIdx,
+    booksCount, decor: [...decor], rect
+  };
+
+  el.classList.add('dragging');
+
+  const onMove = (ev) => {
+    if (!dragState) return;
+    const dx = ev.clientX - dragState.startX;
+    el.style.transform = `translateX(${dx}px)`;
+
+    const children = Array.from(dragState.shelfItems.children);
+    const itemsAfterBooks = children.slice(dragState.booksCount);
+    let targetIdx = dragState.origIdx;
+
+    for (let i = 0; i < itemsAfterBooks.length; i++) {
+      const r = itemsAfterBooks[i].getBoundingClientRect();
+      const center = r.left + r.width / 2;
+      if (ev.clientX > center && i > dragState.origIdx) targetIdx = i;
+      else if (ev.clientX < center && i < dragState.origIdx) targetIdx = i;
+    }
+
+    if (targetIdx !== dragState.currentTarget) {
+      dragState.currentTarget = targetIdx;
+    }
+  };
+
+  const onUp = (ev) => {
+    el.removeEventListener('pointermove', onMove);
+    el.removeEventListener('pointerup', onUp);
+    el.classList.remove('dragging');
+    el.style.transform = '';
+
+    if (dragState && dragState.currentTarget !== undefined && dragState.currentTarget !== dragState.origIdx) {
+      const arr = state.shelfDecor[catId] || [];
+      const [moved] = arr.splice(dragState.origIdx, 1);
+      arr.splice(dragState.currentTarget, 0, moved);
+      state.shelfDecor[catId] = arr;
+      save();
+      renderShelves();
+    }
+    dragState = null;
+  };
+
+  el.addEventListener('pointermove', onMove);
+  el.addEventListener('pointerup', onUp);
+}
+
+function removeDecor(e, catId, decorId) {
+  e.stopPropagation();
+  if (!state.shelfDecor[catId]) return;
+  state.shelfDecor[catId] = state.shelfDecor[catId].filter(d => d.id !== decorId);
+  save();
+  renderShelves();
+  toast('Декор удалён');
+}
+  // ========== DECORATE MODAL ==========
+function openDecorateModal() {
+  renderDecorateModal();
+  openModal('decorateModal');
+}
+
+function renderDecorateModal() {
+  const themeGrid = document.getElementById('themeGrid');
+  themeGrid.innerHTML = '';
+  SHELF_THEMES.forEach(t => {
+    const opt = document.createElement('div');
+    opt.className = 'theme-option' + (state.shelfTheme === t.id ? ' active' : '');
+    opt.innerHTML = `
+      <div class="theme-preview" style="background: ${t.preview}"></div>
+      <div class="theme-name">${t.name}</div>
+    `;
+    opt.onclick = () => {
+      state.shelfTheme = t.id;
+      save();
+      renderDecorateModal();
+      renderShelves();
+    };
+    themeGrid.appendChild(opt);
+  });
+
+  const palette = document.getElementById('decorPalette');
+  palette.innerHTML = '';
+  DECOR_ITEMS.forEach(item => {
+    const pick = document.createElement('button');
+    pick.className = 'decor-pick';
+    pick.innerHTML = `${DECOR_SVGS[item.id]}<div class="name">${item.name}</div>`;
+    pick.onclick = () => addDecorToAllShelves(item.id);
+    palette.appendChild(pick);
+  });
+
+  const toggle = document.getElementById('editToggle');
+  toggle.classList.toggle('active', state.editMode);
+}
+
+function addDecorToAllShelves(decorType) {
+  state.categories.forEach(cat => {
+    if (!state.shelfDecor[cat.id]) state.shelfDecor[cat.id] = [];
+    state.shelfDecor[cat.id].push({
+      id: 'd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      type: decorType
+    });
+  });
+  save();
+  renderShelves();
+  toast('Декор добавлен на все полки ✨');
+}
+
+function toggleEditMode() {
+  state.editMode = !state.editMode;
+  renderDecorateModal();
+  renderShelves();
+  if (state.editMode) {
+    toast('Режим редактирования включён');
+  }
+}
+
+// ========== MANUAL FORM ==========
+function openManualForm(bookId = null) {
+  state.editingBookId = bookId;
+  state.currentCoverData = null;
+  document.getElementById('formTitle').textContent = bookId ? 'Редактировать книгу' : 'Новая книга';
+  document.getElementById('bookForm').reset();
+  document.getElementById('coverPreview').style.backgroundImage = '';
+  document.getElementById('coverPreview').textContent = '📷';
+
+  const statusChips = document.getElementById('statusChips');
+  statusChips.innerHTML = '';
+  STATUSES.forEach(s => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'status-chip';
+    chip.textContent = s.name;
+    chip.onclick = () => {
+      state.currentStatus = s.id;
+      statusChips.querySelectorAll('.status-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+    };
+    statusChips.appendChild(chip);
+  });
+
+  const ratingInput = document.getElementById('ratingInput');
+  ratingInput.innerHTML = '';
+  for (let i = 1; i <= 5; i++) {
+    const star = document.createElement('span');
+    star.className = 'star';
+    star.textContent = '★';
+    star.onclick = () => {
+      state.currentRating = i;
+      ratingInput.querySelectorAll('.star').forEach((s, idx) => {
+        s.classList.toggle('active', idx < i);
+      });
+    };
+    ratingInput.appendChild(star);
+  }
+
+  const colorOptions = document.getElementById('colorOptions');
+  colorOptions.innerHTML = '';
+  COLORS.forEach(c => {
+    const sw = document.createElement('div');
+    sw.className = 'color-swatch';
+    sw.style.background = c;
+    sw.onclick = () => {
+      state.currentColor = c;
+      colorOptions.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+      sw.classList.add('active');
+    };
+    colorOptions.appendChild(sw);
+  });
+
+  const catSelect = document.getElementById('f_category');
+  catSelect.innerHTML = '';
+  state.categories.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id; opt.textContent = c.name;
+    catSelect.appendChild(opt);
+  });
+
+  if (bookId) {
+    const book = state.books.find(b => b.id === bookId);
+    if (book) {
+      document.getElementById('bookId').value = book.id;
+      document.getElementById('f_title').value = book.title || '';
+      document.getElementById('f_author').value = book.author || '';
+      document.getElementById('f_pages').value = book.pages || '';
+      document.getElementById('f_currentPage').value = book.currentPage || '';
+      document.getElementById('f_notes').value = book.notes || '';
+      state.currentStatus = book.status || 'want';
+      state.currentRating = book.rating || 0;
+      state.currentColor = book.coverColor || COLORS[0];
+      state.currentCoverData = book.coverUrl || null;
+      catSelect.value = book.category || 'want';
+      if (book.coverUrl) {
+        document.getElementById('coverPreview').style.backgroundImage = `url('${book.coverUrl}')`;
+        document.getElementById('coverPreview').textContent = '';
+      }
+    }
+  } else {
+    state.currentStatus = 'want';
+    state.currentRating = 0;
+    state.currentColor = COLORS[0];
+  }
+
+  statusChips.querySelectorAll('.status-chip').forEach((c, i) => {
+    c.classList.toggle('active', STATUSES[i].id === state.currentStatus);
+  });
+  ratingInput.querySelectorAll('.star').forEach((s, i) => {
+    s.classList.toggle('active', i < state.currentRating);
+  });
+  colorOptions.querySelectorAll('.color-swatch').forEach((s, i) => {
+    s.classList.toggle('active', COLORS[i] === state.currentColor);
+  });
+
+  openModal('manualModal');
+}
+
+function handleCoverUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    state.currentCoverData = ev.target.result;
+    document.getElementById('coverPreview').style.backgroundImage = `url('${ev.target.result}')`;
+    document.getElementById('coverPreview').textContent = '';
+  };
+  reader.readAsDataURL(file);
+}
+
+function saveBook(e) {
+  e.preventDefault();
+  const id = document.getElementById('bookId').value || ('b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+  const book = {
+    id,
+    title: document.getElementById('f_title').value.trim(),
+    author: document.getElementById('f_author').value.trim(),
+    pages: parseInt(document.getElementById('f_pages').value) || 0,
+    currentPage: parseInt(document.getElementById('f_currentPage').value) || 0,
+    status: state.currentStatus,
+    category: document.getElementById('f_category').value,
+    rating: state.currentRating,
+    notes: document.getElementById('f_notes').value.trim(),
+    coverColor: state.currentColor,
+    coverUrl: state.currentCoverData,
+    dateAdded: Date.now()
+  };
+  const idx = state.books.findIndex(b => b.id === id);
+  if (idx >= 0) {
+    book.dateAdded = state.books[idx].dateAdded;
+    state.books[idx] = book;
+    toast('Книга обновлена');
+  } else {
+    state.books.push(book);
+    toast('Книга добавлена ✨');
+  }
+  save();
+  closeModal('manualModal');
+  renderShelves();
+}
+
+// ========== SCANNER ==========
+function openScanner() {
+  openModal('scannerModal');
+  document.getElementById('scanStatus').textContent = 'Запуск камеры...';
+  setTimeout(startScanner, 300);
+}
+
+async function startScanner() {
+  if (html5QrCode) {
+    try { await html5QrCode.stop(); } catch(e) {}
+  }
+  html5QrCode = new Html5Qrcode("scanner-container");
+  const config = { fps: 10, qrbox: { width: 260, height: 120 } };
+  try {
+    await html5QrCode.start(
+      { facingMode: "environment" },
+      config,
+      onScanSuccess,
+      () => {}
+    );
+    document.getElementById('scanStatus').textContent = 'Наведите камеру на штрихкод';
+  } catch (err) {
+    document.getElementById('scanStatus').textContent = 'Не удалось запустить камеру. Введите ISBN вручную.';
+  }
+}
+
+async function onScanSuccess(decodedText) {
+  try { await html5QrCode.stop(); } catch(e) {}
+  document.getElementById('scanStatus').textContent = 'Найдено: ' + decodedText + '. Ищу в Google Books...';
+  await lookupGoogleBooks(decodedText);
+}
+
+async function lookupISBN() {
+  const isbn = document.getElementById('isbnInput').value.trim().replace(/[-\s]/g, '');
+  if (!isbn) { toast('Введите ISBN'); return; }
+  document.getElementById('scanStatus').textContent = 'Ищу в Google Books...';
+  await lookupGoogleBooks(isbn);
+}
+
+async function lookupGoogleBooks(isbn) {
+  try {
+    const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
+    const data = await res.json();
+    if (data.totalItems === 0) {
+      document.getElementById('scanStatus').textContent = 'Книга не найдена. Заполните вручную.';
+      closeModal('scannerModal');
+      openManualForm();
+      return;
+    }
+    const info = data.items[0].volumeInfo;
+    const img = data.items[0].volumeInfo.imageLinks?.thumbnail?.replace('http://', 'https://');
+    closeModal('scannerModal');
+    openManualForm();
+    document.getElementById('f_title').value = info.title || '';
+    document.getElementById('f_author').value = (info.authors || []).join(', ');
+    document.getElementById('f_pages').value = info.pageCount || '';
+    if (info.description) {
+      document.getElementById('f_notes').value = info.description.slice(0, 500);
+    }
+    if (img) {
+      state.currentCoverData = img;
+      document.getElementById('coverPreview').style.backgroundImage = `url('${img}')`;
+      document.getElementById('coverPreview').textContent = '';
+    }
+    toast('Книга найдена ✨');
+  } catch (err) {
+    document.getElementById('scanStatus').textContent = 'Ошибка поиска. Попробуйте вручную.';
+    toast('Ошибка сети');
+  }
+}
+
+function closeScanner() {
+  if (html5QrCode) {
+    try { html5QrCode.stop(); } catch(e) {}
+    html5QrCode = null;
+  }
+  closeModal('scannerModal');
+}
+
+// ========== BOOK DETAIL ==========
+function openBookDetail(id) {
+  const book = state.books.find(b => b.id === id);
+  if (!book) return;
+  const content = document.getElementById('detailContent');
+  const pct = book.pages ? Math.min(100, Math.round((book.currentPage / book.pages) * 100)) : 0;
+  const statusName = STATUSES.find(s => s.id === book.status)?.name || '—';
+  const catName = state.categories.find(c => c.id === book.category)?.name || '—';
+  const coverStyle = book.coverUrl
+    ? `background-image: url('${book.coverUrl}')`
+    : `background: linear-gradient(135deg, ${book.coverColor || COLORS[0]}, ${shadeColor(book.coverColor || COLORS[0], -20)})`;
+  const coverContent = book.coverUrl ? '' : escapeHtml(book.title);
+  const stars = '★'.repeat(book.rating || 0) + '☆'.repeat(5 - (book.rating || 0));
+
+  content.innerHTML = `
+    <div class="modal-handle"></div>
+    <button class="modal-close" onclick="closeModal('detailModal')">×</button>
+    <div class="detail-cover" style="${coverStyle}">${coverContent}</div>
+    <h2 class="detail-title">${escapeHtml(book.title)}</h2>
+    <div class="detail-author">${escapeHtml(book.author || 'Неизвестный автор')}</div>
+    <div style="text-align: center; color: #f0b060; font-size: 20px; margin-bottom: 16px; letter-spacing: 2px;">${stars}</div>
+    <div class="detail-meta">
+      <div class="meta-item"><div class="val">${book.pages || '—'}</div><div class="lbl">страниц</div></div>
+      <div class="meta-item"><div class="val">${statusName}</div><div class="lbl">статус</div></div>
+      <div class="meta-item"><div class="val">${escapeHtml(catName)}</div><div class="lbl">полка</div></div>
+    </div>
+    ${book.pages ? `
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>Прогресс чтения</span>
+        <span><b>${book.currentPage}</b> / ${book.pages} стр. (${pct}%)</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width: ${pct}%"></div></div>
+      <div class="progress-input">
+        <input type="number" id="updPage" value="${book.currentPage}" min="0" max="${book.pages}">
+        <button class="btn btn-secondary" onclick="updateProgress('${book.id}')">Обновить</button>
+      </div>
+    </div>` : ''}
+    <div class="notes-box">
+      <h4>📝 Заметки</h4>
+      <textarea id="updNotes" placeholder="Добавьте заметки...">${escapeHtml(book.notes || '')}</textarea>
+      <button class="btn btn-secondary" style="margin-top: 8px;" onclick="updateNotes('${book.id}')">Сохранить заметки</button>
+    </div>
+    <div class="detail-actions">
+      <button class="btn btn-secondary" onclick="openManualForm('${book.id}')">✏️ Изменить</button>
+      <button class="btn btn-danger" onclick="deleteBook('${book.id}')">🗑 Удалить</button>
+    </div>
+  `;
+  openModal('detailModal');
+}
+
+function updateProgress(id) {
+  const book = state.books.find(b => b.id === id);
+  if (!book) return;
+  const val = parseInt(document.getElementById('updPage').value) || 0;
+  book.currentPage = Math.max(0, Math.min(val, book.pages || val));
+  if (book.pages && book.currentPage >= book.pages) {
+    book.status = 'done';
+    book.currentPage = book.pages;
+  }
+  save();
+  toast('Прогресс обновлён');
+  openBookDetail(id);
+  renderShelves();
+}
+
+function updateNotes(id) {
+  const book = state.books.find(b => b.id === id);
+  if (!book) return;
+  book.notes = document.getElementById('updNotes').value;
+  save();
+  toast('Заметки сохранены');
+}
+
+function deleteBook(id) {
+  if (!confirm('Удалить эту книгу?')) return;
+  state.books = state.books.filter(b => b.id !== id);
+  save();
+  closeModal('detailModal');
+  renderShelves();
+  toast('Книга удалена');
+}
+
+// ========== CATEGORIES ==========
+function openCategoryManager() {
+  renderCatList();
+  openModal('catModal');
+}
+
+function renderCatList() {
+  const list = document.getElementById('catList');
+  list.innerHTML = '';
+  state.categories.forEach(cat => {
+    const item = document.createElement('div');
+    item.className = 'cat-item';
+    item.innerHTML = `
+      <div class="cat-dot" style="background: ${cat.color}"></div>
+      <div class="name">${escapeHtml(cat.name)}</div>
+      <button class="del" onclick="deleteCategory('${cat.id}')">×</button>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function addCategory() {
+  const name = document.getElementById('newCatName').value.trim();
+  const color = document.getElementById('newCatColor').value;
+  if (!name) { toast('Введите название'); return; }
+  state.categories.push({
+    id: 'c_' + Date.now(),
+    name, color
+  });
+  save();
+  document.getElementById('newCatName').value = '';
+  renderCatList();
+  renderShelves();
+  toast('Полка добавлена');
+}
+
+function deleteCategory(id) {
+  const booksOnShelf = state.books.filter(b => b.category === id).length;
+  if (booksOnShelf > 0) {
+    if (!confirm(`На этой полке ${booksOnShelf} книг. Они будут перемещены на "Хочу прочитать". Удалить полку?`)) return;
+    state.books.forEach(b => { if (b.category === id) b.category = 'want'; });
+  }
+  state.categories = state.categories.filter(c => c.id !== id);
+  delete state.shelfDecor[id];
+  save();
+  renderCatList();
+  renderShelves();
+  toast('Полка удалена');
+}
+
+// ========== STATS ==========
+function renderStats() {
+  const total = state.books.length;
+  const done = state.books.filter(b => b.status === 'done').length;
+  const reading = state.books.filter(b => b.status === 'reading').length;
+  const pagesRead = state.books.reduce((s, b) => s + (b.currentPage || 0), 0);
+  const avgRating = (() => {
+    const rated = state.books.filter(b => b.rating > 0);
+    if (rated.length === 0) return '—';
+    return (rated.reduce((s, b) => s + b.rating, 0) / rated.length).toFixed(1);
+  })();
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="num">${total}</div><div class="lbl">Всего книг</div></div>
+    <div class="stat-card"><div class="num">${done}</div><div class="lbl">Прочитано</div></div>
+    <div class="stat-card"><div class="num">${reading}</div><div class="lbl">Читаю сейчас</div></div>
+    <div class="stat-card"><div class="num">${pagesRead.toLocaleString('ru')}</div><div class="lbl">Страниц прочитано</div></div>
+    <div class="stat-card" style="grid-column: 1/-1;"><div class="num">${avgRating} ★</div><div class="lbl">Средняя оценка</div></div>
+  `;
+
+  const byCat = document.getElementById('statsByCategory');
+  byCat.innerHTML = '';
+  const maxCat = Math.max(1, ...state.categories.map(c => state.books.filter(b => b.category === c.id).length));
+  state.categories.forEach(cat => {
+    const count = state.books.filter(b => b.category === cat.id).length;
+    const pct = (count / maxCat) * 100;
+    byCat.innerHTML += `
+      <div class="bar-row">
+        <div class="name">${escapeHtml(cat.name)}</div>
+        <div class="bar"><div class="bar-fill" style="width: ${pct}%; background: ${cat.color};">${count > 0 ? count : ''}</div></div>
+        <div class="count">${count}</div>
+      </div>
+    `;
+  });
+  if (state.categories.length === 0) byCat.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Добавьте книги для статистики</p>';
+
+  const byRating = document.getElementById('statsByRating');
+  byRating.innerHTML = '';
+  const ratingCounts = [0,0,0,0,0];
+  state.books.forEach(b => { if (b.rating >= 1 && b.rating <= 5) ratingCounts[b.rating - 1]++; });
+  const maxR = Math.max(1, ...ratingCounts);
+  const ratingColors = ['#e8b4b8', '#f0c0a8', '#f0d0a0', '#d5d8a8', '#b8d8a8'];
+  for (let i = 5; i >= 1; i--) {
+    const count = ratingCounts[i - 1];
+    const pct = (count / maxR) * 100;
+    byRating.innerHTML += `
+      <div class="bar-row">
+        <div class="name">${'★'.repeat(i)}</div>
+        <div class="bar"><div class="bar-fill" style="width: ${pct}%; background: ${ratingColors[i-1]};">${count > 0 ? count : ''}</div></div>
+        <div class="count">${count}</div>
+      </div>
+    `;
+  }
+}
+
+// ========== MODALS ==========
+function openModal(id) {
+  document.getElementById(id).classList.add('active');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+  if (id === 'decorateModal' && state.editMode) {
+    state.editMode = false;
+    renderShelves();
+    renderDecorateModal();
+  }
+}
+document.querySelectorAll('.modal-backdrop').forEach(m => {
+  m.addEventListener('click', (e) => {
+    if (e.target === m) {
+      if (m.id === 'scannerModal') closeScanner();
+      else {
+        m.classList.remove('active');
+        if (m.id === 'decorateModal' && state.editMode) {
+          state.editMode = false;
+          renderShelves();
+        }
+      }
+    }
+  });
+});
+
+// ========== UTILS ==========
+function escapeHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function shadeColor(color, percent) {
+  const num = parseInt(color.replace('#', ''), 16);
+  const amt = Math.round(2.55 * percent);
+  const R = Math.max(0, Math.min(255, (num >> 16) + amt));
+  const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00FF) + amt));
+  const B = Math.max(0, Math.min(255, (num & 0x0000FF) + amt));
+  return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+}
+function pluralize(n, one, two, five) {
+  let t;
+  if (n % 10 === 1 && n % 100 !== 11) t = 0;
+  else if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) t = 1;
+  else t = 2;
+  return [one, two, five][t];
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ========== INIT ==========
+load();
+renderShelves();
+</script>
+</body>
+</html>
